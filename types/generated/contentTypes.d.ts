@@ -704,7 +704,7 @@ export interface ApiAudioImageAudioImage extends Schema.CollectionType {
   }
   attributes: {
     title: Attribute.String & Attribute.Required
-    image: Attribute.Media<'images'>
+    image: Attribute.Media
     audioImages: Attribute.Component<'audio-image-button.audio-image-button', true>
     isLive: Attribute.Boolean & Attribute.Required
     keywords: Attribute.Relation<
@@ -737,7 +737,7 @@ export interface ApiCategoryCategory extends Schema.CollectionType {
   attributes: {
     title: Attribute.String
     deutsch: Attribute.String
-    image: Attribute.Media<'images'>
+    image: Attribute.Media
     createdAt: Attribute.DateTime
     updatedAt: Attribute.DateTime
     publishedAt: Attribute.DateTime
@@ -761,7 +761,7 @@ export interface ApiKeywordKeyword extends Schema.CollectionType {
   }
   attributes: {
     title: Attribute.String & Attribute.Required
-    image: Attribute.Media<'images'>
+    image: Attribute.Media
     wording_lists: Attribute.Relation<
       'api::keyword.keyword',
       'manyToMany',
@@ -800,8 +800,8 @@ export interface ApiMaterialMaterial extends Schema.CollectionType {
   }
   attributes: {
     title: Attribute.String & Attribute.Required
-    cover: Attribute.Media<'images'>
-    downloads: Attribute.Media<'images' | 'files' | 'videos' | 'audios', true>
+    cover: Attribute.Media
+    downloads: Attribute.Media
     isLive: Attribute.Boolean & Attribute.Required
     text: Attribute.RichText &
       Attribute.CustomField<
@@ -835,7 +835,7 @@ export interface ApiPartnerPartner extends Schema.CollectionType {
   attributes: {
     name: Attribute.String
     link: Attribute.String
-    image: Attribute.Media<'images' | 'files' | 'videos' | 'audios'>
+    image: Attribute.Media
     description: Attribute.Text
     createdAt: Attribute.DateTime
     updatedAt: Attribute.DateTime
@@ -860,7 +860,7 @@ export interface ApiSongSong extends Schema.CollectionType {
   }
   attributes: {
     title: Attribute.String & Attribute.Required
-    downloads: Attribute.Media<'images' | 'files' | 'videos' | 'audios', true>
+    downloads: Attribute.Media
     text: Attribute.RichText &
       Attribute.CustomField<
         'plugin::ckeditor5.CKEditor',
@@ -868,7 +868,7 @@ export interface ApiSongSong extends Schema.CollectionType {
           preset: 'toolbar'
         }
       >
-    cover: Attribute.Media<'images'> & Attribute.Required
+    cover: Attribute.Media & Attribute.Required
     isLive: Attribute.Boolean & Attribute.Required
     keywords: Attribute.Relation<'api::song.song', 'manyToMany', 'api::keyword.keyword'>
     categories: Attribute.Component<'category-path.category-path', true>
@@ -916,7 +916,7 @@ export interface ApiTopicTopic extends Schema.CollectionType {
   }
   attributes: {
     title: Attribute.String & Attribute.Required
-    image: Attribute.Media<'images'>
+    image: Attribute.Media
     isLive: Attribute.Boolean & Attribute.Required
     keywords: Attribute.Relation<'api::topic.topic', 'manyToMany', 'api::keyword.keyword'>
     sortingKey: Attribute.Integer & Attribute.DefaultTo<999>
@@ -977,7 +977,7 @@ export interface ApiWordingListWordingList extends Schema.CollectionType {
       'manyToMany',
       'api::keyword.keyword'
     >
-    cover: Attribute.Media<'images'>
+    cover: Attribute.Media
     isLive: Attribute.Boolean & Attribute.Required
     categories: Attribute.Component<'category-path.category-path', true>
     createdAt: Attribute.DateTime

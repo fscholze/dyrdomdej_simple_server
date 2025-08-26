@@ -1,14 +1,34 @@
 import type { Schema, Attribute } from '@strapi/strapi'
 
-export interface WordingLineWordingList extends Schema.Component {
-  collectionName: 'components_wording_line_wording_lists'
+export interface AudioImageButtonAudioImageButton extends Schema.Component {
+  collectionName: 'components_audio_img_btn_audio_img_btns'
   info: {
-    displayName: 'WordingListEntry'
+    displayName: 'AudioImageButton'
     description: ''
   }
   attributes: {
-    sorbian: Attribute.String & Attribute.Required
-    german: Attribute.String & Attribute.Required
+    text: Attribute.String & Attribute.Required
+    image: Attribute.Media
+    sound: Attribute.Media & Attribute.Required
+    x: Attribute.Decimal &
+      Attribute.Required &
+      Attribute.SetMinMax<
+        {
+          min: 0
+          max: 100
+        },
+        number
+      >
+    y: Attribute.Decimal &
+      Attribute.Required &
+      Attribute.SetMinMax<
+        {
+          min: 0
+          max: 100
+        },
+        number
+      >
+    button_icon: Attribute.Media
   }
 }
 
@@ -33,43 +53,24 @@ export interface CategoryPathCategoryPath extends Schema.Component {
   }
 }
 
-export interface AudioImageButtonAudioImageButton extends Schema.Component {
-  collectionName: 'components_audio_img_btn_audio_img_btns'
+export interface WordingLineWordingList extends Schema.Component {
+  collectionName: 'components_wording_line_wording_lists'
   info: {
-    displayName: 'AudioImageButton'
+    displayName: 'WordingListEntry'
     description: ''
   }
   attributes: {
-    text: Attribute.String & Attribute.Required
-    image: Attribute.Media<'images'>
-    sound: Attribute.Media<'audios'> & Attribute.Required
-    x: Attribute.Decimal &
-      Attribute.Required &
-      Attribute.SetMinMax<
-        {
-          min: 0
-          max: 100
-        },
-        number
-      >
-    y: Attribute.Decimal &
-      Attribute.Required &
-      Attribute.SetMinMax<
-        {
-          min: 0
-          max: 100
-        },
-        number
-      >
+    sorbian: Attribute.String & Attribute.Required
+    german: Attribute.String & Attribute.Required
   }
 }
 
 declare module '@strapi/types' {
   export module Shared {
     export interface Components {
-      'wording-line.wording-list': WordingLineWordingList
-      'category-path.category-path': CategoryPathCategoryPath
       'audio-image-button.audio-image-button': AudioImageButtonAudioImageButton
+      'category-path.category-path': CategoryPathCategoryPath
+      'wording-line.wording-list': WordingLineWordingList
     }
   }
 }
