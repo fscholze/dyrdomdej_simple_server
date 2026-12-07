@@ -1,23 +1,52 @@
+name: Deploy API
+
 on:
   push:
     branches:
       - main
   workflow_dispatch:
-  
+
+# Never run two deployments at the same time.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
 jobs:
-  run_pull:
-    name: run pull
+  deploy:
+    name: Pull, build and restart on the server
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 30
+
     steps:
-    - name: install ssh keys
-      # check this thread to understand why its needed:
-      # https://stackoverflow.com/a/70447517
-      run: |
-        install -m 600 -D /dev/null ~/.ssh/id_rsa
-        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-        ssh-keyscan -H ${{ secrets.SSH_HOST }} > ~/.ssh/known_hosts
-    - name: connect and pull
-      run: ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd ${{ secrets.WORK_DIR }} && git checkout ${{ secrets.MAIN_BRANCH }} && ssh -T git@github.com && git pull origin main && exit"
-    - name: cleanup
-      run: rm -rf ~/.ssh
+      - name: Install SSH key
+        # see https://stackoverflow.com/a/70447517
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_rsa
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        run: |
+          ssh "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" 'bash -se' <<'SCRIPT'
+          set -euo pipefail
+
+          # Load nvm if Node is installed through it (non-interactive shells don't).
+          if [ -s "$HOME/.nvm/nvm.sh" ]; then
+            . "$HOME/.nvm/nvm.sh"
+            nvm use >/dev/null || true
+          fi
+
+          cd "${{ secrets.WORK_DIR }}"
+          git checkout "${{ secrets.MAIN_BRANCH }}"
+          git pull --ff-only origin main
+
+          node --version
+          npm ci --no-audit --no-fund
+          NODE_ENV=production npm run build
+          npm run pm2:restart:app
+          SCRIPT
+
+      - name: Cleanup
+        if: always()
+        run: rm -rf ~/.ssh

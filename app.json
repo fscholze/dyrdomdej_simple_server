@@ -6,7 +6,7 @@
       "instances": 1,
       "exec_mode": "cluster",
       "env": {
-        "NODE_ENV": "prod",
+        "NODE_ENV": "production",
         "PORT": 1337,
         "NODE_OPTIONS": "--max_old_space_size=4096"
       }
