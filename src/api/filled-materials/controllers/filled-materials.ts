@@ -1,162 +1,121 @@
-import _ from 'lodash'
+/**
+ * GET /api/filled-materials
+ *
+ * Navigation tree for the website: every topic → category → subcategory combination that
+ * is used by at least one published material, wording list, song, video or audio image,
+ * plus the dictionary topic ("Słowničk").
+ *
+ * Each node contains the numeric `id` of the published entry and the `documentId`.
+ * Note: in Strapi 5 the numeric id of a draft & publish entry changes every time it is
+ * published again – the `documentId` is stable.
+ */
 
-const addIdToArray = (id: any, collection: any[]) => {
-  return _.uniq([...collection, id])
+type Node = { id: number; documentId: string; title: string }
+type TopicNode = Node & { sortingKey: number | null; color: string | null }
+type CategoryPath = { topic?: TopicNode | null; category?: Node | null; sub_category?: Node | null }
+type Entry = { categories?: CategoryPath[] | null }
+
+/** Dictionary topic: shown in the menu even though it has no category paths. */
+const SLOWNIK_TOPIC_ID = 54
+const SLOWNIK_TOPIC_TITLE = 'SŁOWNIČK'
+
+const CONTENT_TYPES = [
+  'api::material.material',
+  'api::wording-list.wording-list',
+  'api::song.song',
+  'api::video.video',
+  'api::audio-image.audio-image'
+] as const
+
+const categoryPathPopulate = {
+  categories: {
+    populate: {
+      topic: { fields: ['title', 'sortingKey', 'color'] },
+      category: { fields: ['title'] },
+      sub_category: { fields: ['title'] }
+    }
+  }
 }
 
-const WIMMELBILD_ID = 999
-const SLOWNIK_TOPIC_ID = 54
+const toTopic = (topic: TopicNode) => ({
+  id: topic.id,
+  documentId: topic.documentId,
+  title: topic.title,
+  sortingKey: topic.sortingKey,
+  color: topic.color
+})
 
 export default {
-  topics: async (ctx, next) => {
+  topics: async (ctx) => {
     try {
-      const materials = await strapi.documents('api::material.material').findMany({
-        filters: {
-          $and: [
-            // {
-            //   isLive: {$eq: true},
-            // },
-            // {
-            //   topics:  {$gt:0}
-            // },
-          ]
-        },
-        populate: 'categories.topic,categories.category,categories.sub_category'
-      })
+      const results = await Promise.all(
+        CONTENT_TYPES.map((uid) =>
+          strapi.documents(uid).findMany({
+            status: 'published',
+            fields: ['id'],
+            populate: categoryPathPopulate
+          } as never)
+        )
+      )
+      const entries = results.flat() as unknown as Entry[]
 
-      const wordingLists = await strapi.documents('api::wording-list.wording-list').findMany({
-        filters: {
-          $and: [
-            // {
-            //   isLive: {$eq: true},
-            // },
-            // {
-            //   topics:  {$gt:0}
-            // },
-          ]
-        },
-        populate: 'categories.topic,categories.category,categories.sub_category'
-      })
+      // topicId → { topic, categories: categoryId → { category, subCategories: id → node } }
+      const topics = new Map<
+        number,
+        { topic: TopicNode; categories: Map<number, { category: Node; subCategories: Map<number, Node> }> }
+      >()
 
-      const songs = await strapi.documents('api::song.song').findMany({
-        filters: {
-          $and: [
-            // {
-            //   isLive: {$eq: true},
-            // },
-            // {
-            //   topics:  {$gt:0}
-            // },
-          ]
-        },
-        populate: 'categories.topic,categories.category,categories.sub_category'
-      })
+      for (const entry of entries) {
+        for (const path of entry.categories ?? []) {
+          if (!path.topic || !path.category) continue
 
-      const videos = await strapi.documents('api::video.video').findMany({
-        filters: {
-          $and: [
-            // {
-            //   isLive: {$eq: true},
-            // },
-            // {
-            //   topics:  {$gt:0}
-            // },
-          ]
-        },
-        populate: 'categories.topic,categories.category,categories.sub_category'
-      })
-
-      const audioImages = await strapi.documents('api::audio-image.audio-image').findMany({
-        populate: 'categories.topic,categories.category,categories.sub_category'
-      })
-
-      const mappedTopics = new Map()
-      const collectionTopics = new Map()
-      const collectionCategories = new Map()
-      const collectionSubCategories = new Map()
-
-      const collection = [...materials, ...wordingLists, ...songs, ...videos, ...audioImages]
-
-      await collection.forEach((material) => {
-        const categories = material.categories
-        //      |-cat1
-        //        |-cat2
-        //          |-cat3
-        categories.forEach((item) => {
-          if (item.topic && item.category) {
-            const topicId = item.topic.id
-            const categoryId = item.category.id
-            const subCategoryId = item.sub_category?.id || null
-
-            collectionTopics.set(topicId, item.topic)
-            collectionCategories.set(categoryId, item.category)
-            collectionSubCategories.set(subCategoryId, item.sub_category)
-
-            if (mappedTopics.has(topicId)) {
-              const oldTopicMap = mappedTopics.get(topicId)
-              if (oldTopicMap.has(categoryId)) {
-                const oldCategoryArray = oldTopicMap.get(categoryId)
-                const newCategoryArray = subCategoryId
-                  ? addIdToArray(subCategoryId, oldCategoryArray)
-                  : oldCategoryArray
-                oldTopicMap.set(categoryId, newCategoryArray)
-              } else {
-                oldTopicMap.set(categoryId, subCategoryId ? [subCategoryId] : [])
-              }
-              mappedTopics.set(topicId, oldTopicMap)
-            } else {
-              const newCatSubMap = new Map()
-              newCatSubMap.set(categoryId, subCategoryId ? [subCategoryId] : [])
-              mappedTopics.set(topicId, newCatSubMap)
-            }
+          if (!topics.has(path.topic.id)) {
+            topics.set(path.topic.id, { topic: path.topic, categories: new Map() })
           }
-        })
-      })
+          const topicNode = topics.get(path.topic.id)!
 
-      const slownikTopic = await strapi.documents('api::topic.topic').findFirst({
-        filters: { id: SLOWNIK_TOPIC_ID }
-      })
-
-      const jsonResult = []
-      mappedTopics.forEach((value, key) => {
-        const mappedTopic = {}
-        mappedTopic['id'] = key
-        mappedTopic['title'] = collectionTopics.get(key).title
-        mappedTopic['sortingKey'] = collectionTopics.get(key).sortingKey
-        mappedTopic['color'] = collectionTopics.get(key).color
-
-        const mappedCategories = []
-        value.forEach((subValue, subKey) => {
-          const mappedCategory = {}
-          mappedCategory['id'] = subKey
-          mappedCategory['title'] = collectionCategories.get(subKey).title
-          mappedCategory['subCategories'] = subValue.map((subCategoryId) => {
-            return {
-              id: subCategoryId,
-              title: collectionSubCategories.get(subCategoryId).title
-            }
-          })
-          mappedCategories.push(mappedCategory)
-        })
-        mappedTopic['categories'] = mappedCategories
-        jsonResult.push(mappedTopic)
-      })
-      const result = {
-        topics: [...jsonResult]
+          if (!topicNode.categories.has(path.category.id)) {
+            topicNode.categories.set(path.category.id, {
+              category: path.category,
+              subCategories: new Map()
+            })
+          }
+          if (path.sub_category) {
+            topicNode.categories
+              .get(path.category.id)!
+              .subCategories.set(path.sub_category.id, path.sub_category)
+          }
+        }
       }
 
-      if (slownikTopic)
-        result.topics.push({
-          id: slownikTopic.id,
-          title: slownikTopic.title,
-          sortingKey: slownikTopic.sortingKey,
-          color: slownikTopic.color,
-          categories: []
-        })
+      const result = [...topics.values()].map(({ topic, categories }) => ({
+        ...toTopic(topic),
+        categories: [...categories.values()].map(({ category, subCategories }) => ({
+          id: category.id,
+          documentId: category.documentId,
+          title: category.title,
+          subCategories: [...subCategories.values()].map((sub) => ({
+            id: sub.id,
+            documentId: sub.documentId,
+            title: sub.title
+          }))
+        }))
+      }))
 
-      ctx.body = result
+      const slownikTopic = (await strapi.documents('api::topic.topic').findFirst({
+        status: 'published',
+        filters: { $or: [{ id: SLOWNIK_TOPIC_ID }, { title: { $eqi: SLOWNIK_TOPIC_TITLE } }] },
+        fields: ['title', 'sortingKey', 'color']
+      } as never)) as unknown as TopicNode | null
+
+      if (slownikTopic && !topics.has(slownikTopic.id)) {
+        result.push({ ...toTopic(slownikTopic), categories: [] })
+      }
+
+      ctx.body = { topics: result }
     } catch (err) {
-      ctx.body = err
+      strapi.log.error('[filled-materials] failed to build the menu', err)
+      ctx.internalServerError('Could not load the menu')
     }
   }
 }
