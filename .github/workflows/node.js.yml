@@ -31,7 +31,8 @@ jobs:
           ssh "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" 'bash -se' <<'SCRIPT'
           set -euo pipefail
 
-          # Load nvm if Node is installed through it (non-interactive shells don't).
+          # Load nvm if Node is installed through it (non-interactive shells don't);
+          # `nvm use` picks the version from .nvmrc (24).
           if [ -s "$HOME/.nvm/nvm.sh" ]; then
             . "$HOME/.nvm/nvm.sh"
             nvm use >/dev/null || true
@@ -41,7 +42,12 @@ jobs:
           git checkout "${{ secrets.MAIN_BRANCH }}"
           git pull --ff-only origin main
 
-          node --version
+          # Strapi 5 needs Node 22–24 (see "engines" in package.json).
+          NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+          if [ "$NODE_MAJOR" -lt 22 ] || [ "$NODE_MAJOR" -gt 24 ]; then
+            echo "Unsupported Node.js $(node --version) – Strapi 5 needs 22–24" >&2
+            exit 1
+          fi
           npm ci --no-audit --no-fund
           NODE_ENV=production npm run build
           npm run pm2:restart:app
