@@ -5,11 +5,12 @@ const addIdToArray = (id: any, collection: any[]) => {
 }
 
 const WIMMELBILD_ID = 999
+const SLOWNIK_TOPIC_ID = 54
 
 export default {
   topics: async (ctx, next) => {
     try {
-      const materials = await strapi.entityService.findMany('api::material.material', {
+      const materials = await strapi.documents('api::material.material').findMany({
         filters: {
           $and: [
             // {
@@ -23,7 +24,7 @@ export default {
         populate: 'categories.topic,categories.category,categories.sub_category'
       })
 
-      const wordingLists = await strapi.entityService.findMany('api::wording-list.wording-list', {
+      const wordingLists = await strapi.documents('api::wording-list.wording-list').findMany({
         filters: {
           $and: [
             // {
@@ -37,7 +38,7 @@ export default {
         populate: 'categories.topic,categories.category,categories.sub_category'
       })
 
-      const songs = await strapi.entityService.findMany('api::song.song', {
+      const songs = await strapi.documents('api::song.song').findMany({
         filters: {
           $and: [
             // {
@@ -51,7 +52,7 @@ export default {
         populate: 'categories.topic,categories.category,categories.sub_category'
       })
 
-      const videos = await strapi.entityService.findMany('api::video.video', {
+      const videos = await strapi.documents('api::video.video').findMany({
         filters: {
           $and: [
             // {
@@ -65,7 +66,7 @@ export default {
         populate: 'categories.topic,categories.category,categories.sub_category'
       })
 
-      const audioImages = await strapi.entityService.findMany('api::audio-image.audio-image', {
+      const audioImages = await strapi.documents('api::audio-image.audio-image').findMany({
         populate: 'categories.topic,categories.category,categories.sub_category'
       })
 
@@ -112,7 +113,9 @@ export default {
         })
       })
 
-      const slownikTopic = await strapi.entityService.findOne('api::topic.topic', 54)
+      const slownikTopic = await strapi.documents('api::topic.topic').findFirst({
+        filters: { id: SLOWNIK_TOPIC_ID }
+      })
 
       const jsonResult = []
       mappedTopics.forEach((value, key) => {

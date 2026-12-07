@@ -10,7 +10,7 @@ export default {
       const { query } = ctx
       const searchWord = query.word.toLowerCase()
 
-      const materials = await strapi.entityService.findMany('api::material.material', {
+      const materials = await strapi.documents('api::material.material').findMany({
         filters: {
           $and: [
             // {
@@ -21,7 +21,7 @@ export default {
         populate: ['keywords.title', 'categories.topic', 'categories.category', 'cover.*']
       })
 
-      const songs = await strapi.entityService.findMany('api::song.song', {
+      const songs = await strapi.documents('api::song.song').findMany({
         filters: {
           $and: [
             // {
@@ -32,7 +32,7 @@ export default {
         populate: ['keywords.title', 'categories.topic', 'categories.category', 'cover.*']
       })
 
-      const videos = await strapi.entityService.findMany('api::video.video', {
+      const videos = await strapi.documents('api::video.video').findMany({
         filters: {
           $and: [
             // {
@@ -43,7 +43,7 @@ export default {
         populate: ['keywords.title', 'categories.topic', 'categories.category', 'cover.*']
       })
 
-      const wordingLists = await strapi.entityService.findMany('api::wording-list.wording-list', {
+      const wordingLists = await strapi.documents('api::wording-list.wording-list').findMany({
         filters: {
           $and: [
             // {
