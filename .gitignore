@@ -3,3 +3,6 @@ dist
 .env
 .cache
 public/uploads
+
+# Strapi 5 generated admin entry files
+.strapi

@@ -10,7 +10,6 @@
     "./**/*.js",
     "src/**/*.json"
   ],
-  "strict": true,
   "exclude": [
     "node_modules/",
     "build/",
